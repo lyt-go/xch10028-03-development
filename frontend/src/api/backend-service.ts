@@ -87,3 +87,80 @@ export function fetchRestorationProgress() {
     '/api/restoration-progress',
   )
 }
+
+// ---- 年代比对 / 地层年代解释单 ----
+
+export type CompareBundle = any
+
+async function sendJson<T>(path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
+  const response = await request(path, init)
+  const data = (await response.json().catch(() => ({}))) as T
+  return { status: response.status, data }
+}
+
+export function fetchCompareStrata() {
+  return fetchJson<{ ok: boolean; strata: any[] }>('/api/dating-comparison/strata')
+}
+
+export function fetchCompareOverview(stratum = 'STRA-0061') {
+  return fetchJson<CompareBundle>(
+    `/api/dating-comparison/overview?stratum=${encodeURIComponent(stratum)}`,
+  )
+}
+
+export function fetchCompare(stratum = 'STRA-0061') {
+  return fetchJson<any>(`/api/dating-comparison/compare?stratum=${encodeURIComponent(stratum)}`)
+}
+
+export function supplementInterval(body: Record<string, unknown>) {
+  return sendJson<{ ok: boolean; message?: string; comparison?: any; duplicated?: boolean }>(
+    '/api/dating-comparison/supplement',
+    { method: 'POST', body: JSON.stringify(body) },
+  )
+}
+
+export function publishSheet(stratum_code: string, note?: string) {
+  return sendJson<{ ok: boolean; message?: string; sheet?: any; citation?: any; idempotent?: boolean }>(
+    '/api/dating-comparison/publish',
+    { method: 'POST', body: JSON.stringify({ stratum_code, note }) },
+  )
+}
+
+export function issueRetest(sheetId: number) {
+  return sendJson<{ ok: boolean; message?: string; order?: any; sheet?: any }>(
+    `/api/dating-comparison/sheets/${sheetId}/retest`,
+    { method: 'POST', body: JSON.stringify({ actor: '地层剖面办触发' }) },
+  )
+}
+
+export function acceptRetest(orderId: number) {
+  return sendJson<{ ok: boolean; message?: string; order?: any }>(
+    `/api/dating-comparison/retest-orders/${orderId}/accept`,
+    { method: 'POST', body: JSON.stringify({ actor: '测年组' }) },
+  )
+}
+
+export function concludeRetest(orderId: number, body: Record<string, unknown>) {
+  return sendJson<{ ok: boolean; message?: string; order?: any; experiment?: any; sheet?: any }>(
+    `/api/dating-comparison/retest-orders/${orderId}/conclude`,
+    { method: 'POST', body: JSON.stringify(body) },
+  )
+}
+
+export function lookupCitation(citationCode: string) {
+  return sendJson<{ ok: boolean; citation?: any; message?: string }>(
+    `/api/dating-comparison/citations/${encodeURIComponent(citationCode)}`,
+  )
+}
+
+export function fetchReaderBundle(stratum: string) {
+  return fetchJson<any>(
+    `/api/dating-comparison/reader/${encodeURIComponent(stratum)}`,
+  )
+}
+
+export function fetchInterpretationMap(stratum: string) {
+  return sendJson<any>(
+    `/api/dating-comparison/interpretation-map/${encodeURIComponent(stratum)}`,
+  )
+}

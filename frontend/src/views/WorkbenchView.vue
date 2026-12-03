@@ -43,6 +43,18 @@
             <span class="layer-soil">{{ layer.soil_color }}</span>
             <span class="layer-items">遗物{{ layer.artifact_count }} | 土样{{ layer.sample_count }}</span>
           </div>
+          <div class="layer-dating">
+            <RouterLink
+              v-if="meta.key === 'stratum_record'"
+              class="link layer-compare-link"
+              :to="{ path: '/dating-comparison', query: { stratum: layer.code } }"
+              :data-testid="`compare-entry-${layer.code}`"
+            >
+              年代比对 / 解释单
+              <span v-if="layer.dating && layer.dating.latest_citation_code" class="layer-cite">{{ layer.dating.latest_citation_code }}</span>
+              <span v-else-if="layer.dating && layer.dating.comparable_count" class="layer-badge">{{ layer.dating.age_mark }}</span>
+            </RouterLink>
+          </div>
           <div class="layer-status" :class="layer.status">{{ layer.status }}</div>
         </div>
       </div>
@@ -283,6 +295,9 @@ onMounted(() => {
 .已记录 { color: #388e3c !important; }
 .已复核 { color: #1565c0 !important; }
 .需补充 { color: #e65100 !important; }
+.layer-dating { margin-top: 2px; }
+.layer-compare-link { font-size: 10px; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
+.layer-cite, .layer-badge { font-size: 9px; color: #8a5a17; background: #fdf3e3; border: 1px solid #eccf9c; border-radius: 999px; padding: 0 6px; }
 
 /* Restoration Dashboard */
 .restoration-dashboard { display: flex; flex-direction: column; gap: 12px; }

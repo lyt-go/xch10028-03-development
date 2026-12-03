@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.routers.dating_compare import router as dating_compare_router
 from app.services import service_for
 from app.store import store
 
@@ -215,6 +216,11 @@ def dating_summary() -> dict[str, Any]:
         raise HTTPException(status_code=500, detail="测年服务未注册")
     return svc.dating_summary()
 
+
+# 年代比对视图：同袋双区间比对、地层年代解释单发布、复测单与引用回查。
+# 必须在 /api/{module} 资源路由之前注册；kebab 与 snake 两种前缀都可用。
+app.include_router(dating_compare_router, prefix="/api/dating-comparison")
+app.include_router(dating_compare_router, prefix="/api/dating_comparison")
 
 # 资源路由含 /api/{module}，必须放在固定路径之后注册，
 # 否则固定路径会被动态路径抢先匹配。

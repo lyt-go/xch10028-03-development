@@ -69,6 +69,46 @@ npm run dev
 | 合作团队 | `cooperation_team` | 团队档案 | 团队名称、所属机构、参与人员 |
 | 公众传播 | `public_outreach` | 传播资料 | 资料名称、传播主题、目标受众 |
 
+## 年代比对视图（地层年代解释单）
+
+两个实验室对同一样袋的测年结果按「样袋编号 + 取样层位」比对，入口为左侧导航
+「年代比对」（前端路由 `/dating-comparison`，视图 `frontend/src/views/DatingCompareView.vue`）。
+
+内置核验场景（见 `backend/app/seed.py`）：
+
+- 地层 `STRA-0061`（探方 `TREN-0061`）的勘图组待发说明
+  `PN-DRAFT-STRA-0061-01` 已录入第一实验室 `LAB-612` 的 **3950-4050 BP**（`DT-LAB612-A`，95%）；
+- 第二实验室对**同一样袋**补报 **4250-4350 BP**（`DT-LAB612-B`，95%，可信级别相同）；
+- 相邻层 `STRA-0060` 存在同编号样袋 `LAB-612` 及实验 `DT-LAB612-ADJ`（3600-3700 BP），
+  比对时按原样袋归属排除，不得参与本层区间比对；
+- 另含一条已被引用的旧剖面说明 `CITE-STRA-0003-2025-006`，用于按原引用编号回读当时出处。
+
+业务规则（`backend/app/services/dating_comparison.py`）：
+
+1. 比对键是 `(样袋编号, 取样层位)`；相邻层同编号样袋、层位无法核清的重号实验一律进 `excluded`。
+2. 两个可比区间不相交时，解释单与剖面说明**保留各自区间和实验来源**，
+   `determined_age` 恒为 `null`，结论标注「不定年代·双区间并存」，不生成确定的单个年代。
+3. 地层剖面发布接口以解释单为依据：`POST /api/dating-comparison/publish`
+   （或统一动作 `POST /api/stratum_record/{id}/actions`，`{"action":"发布年代解释单"}`），
+   生成 `JSD-STRA-xxxx-日期-序号` 解释单与 `CITE-STRA-xxxx-年份-版本` 引用编号，
+   引用快照关联参与比对的两份实验；重复发布幂等。
+4. 按解释单开出复测单：`POST /api/dating-comparison/sheets/{sheet_id}/retest`
+   （或 `POST /api/dating_sheet/{id}/actions`，`{"action":"触发复测"}`）；
+   复测单保存原样袋来历（层位、取样人、日期、封袋备注），测年组可接手
+   （`/retest-orders/{id}/accept`）。
+5. 复测结论经 `POST /api/dating-comparison/retest-orders/{order_id}/conclude` 记录，
+   **另记一条「复测实验」`dating_test` 记录及其所用实验室/方法/区间**，不覆盖两家原始实验、
+   不改写已发布引用；结论闭合前 `GET /api/dating-comparison/interpretation-map/{stratum}`
+   返回 409 `INTERPRETATION_MAP_PENDING`（读者只能取注明不定年代的双区间说明），
+   闭合后返回含原始双轨 + 复测结论轨的解释图数据。
+6. 旧剖面说明按原引用编号回查：`GET /api/dating-comparison/citations/{citation_code}`
+   返回发布当时冻结的正文与来源快照；`GET /api/dating-comparison/reader/{stratum}`
+   汇总读者可见的双区间说明与解释图门禁状态。
+
+接口同时挂载在 `/api/dating-comparison/...` 与 `/api/dating_comparison/...` 两个前缀；
+解释单、复测单、剖面说明分别持久化在仓库的 `dating_sheet`、`retest_order`、`profile_note`
+三个 JSON 模块中（随 `Store` 统一读写）。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
